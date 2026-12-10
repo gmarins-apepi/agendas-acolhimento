@@ -71,7 +71,7 @@ async function renovar(s) {
 
 async function entrar() {
   const retorno = chrome.identity.getRedirectURL(); // https://<id>.chromiumapp.org/
-  const url = `${API}/auth/v1/authorize?provider=azure&scopes=email&redirect_to=${encodeURIComponent(retorno)}`;
+  const url = `${API}/auth/v1/authorize?provider=azure&scopes=email%20profile&redirect_to=${encodeURIComponent(retorno)}`;
   const volta = await chrome.identity.launchWebAuthFlow({ url, interactive: true });
   const p = new URLSearchParams(new URL(volta).hash.slice(1));
   if (p.get('error')) throw new Error(p.get('error_description') || p.get('error'));
