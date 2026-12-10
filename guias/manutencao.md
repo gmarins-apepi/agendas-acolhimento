@@ -28,6 +28,7 @@ A leitura depende de uma consulta interna do painel da Doctoralia (não é uma A
 | Sessão da extensão no Supabase venceu | "!" no ícone; "A sessão da extensão venceu" | Popup → Entrar com a conta Microsoft |
 | Extensão desativada ou pasta movida | Sincronizador offline | `chrome://extensions`: reativar ou carregar de novo a pasta `extensao` |
 | Conta não cadastrada como sincronizador | Conta não autorizada a sincronizar | Rodar o `insert` em `contas_sincronizador` (README, passo 1.2) |
+| Sessão da extensão encerrada (ex.: "Sair em todos os lugares" na conta Microsoft/Supabase) | Login inválido ou vencido, ou "A sessão da extensão foi encerrada" | Entrar de novo pelo ícone da extensão. A extensão confere a sessão a cada 10 min e para de aparecer online quando ela cai. |
 | Edge Function não publicada ou com erro | A Edge Function respondeu 404/500 | Publicar `receber-lote` de novo (README, passo 1.4) |
 
 ## Horário de verão
