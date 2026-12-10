@@ -277,6 +277,10 @@ grant execute on function public.eh_apepi(), public.eh_sincronizador(), public.e
   public.falhar_sync(bigint, text) to authenticated;
 revoke all on function public.aplicar_lote(bigint, timestamptz, timestamptz, jsonb, jsonb) from authenticated;
 grant execute on function public.aplicar_lote(bigint, timestamptz, timestamptz, jsonb, jsonb) to service_role;
+-- A Edge Function (service_role) confere a conta e marca falhas. Este projeto não dá acesso
+-- automático às tabelas novas, então o mínimo necessário vai explícito aqui.
+grant select on public.contas_sincronizador to service_role;
+grant select, update on public.syncs to service_role;
 
 -- Avisos em tempo real para a página quando um pedido muda (respeitam o RLS acima).
 do $$ begin
