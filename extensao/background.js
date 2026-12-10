@@ -69,6 +69,28 @@ async function renovar(s) {
   return nova;
 }
 
+// O banco aceita o token até ele vencer, mesmo se a sessão foi encerrada (ex.: "Sair" com a mesma
+// conta em outro lugar); a Edge Function não. Por isso, de tempos em tempos, a sessão é conferida
+// no Auth: se foi encerrada e não renova, a extensão para de se anunciar online e pede novo login.
+let verificadaEm = 0;
+
+async function sessaoValida(forcar) {
+  const s = await sessao();
+  if (!s) return null;
+  if (!forcar && Date.now() - verificadaEm < 10 * 60000) return s;
+  let r;
+  try {
+    r = await fetch(`${API}/auth/v1/user`, { headers: { apikey: CONFIG.supabaseKey, Authorization: 'Bearer ' + s.access_token } });
+  } catch (e) {
+    return s; // sem rede: tenta de novo no próximo ciclo
+  }
+  if (r.ok) { verificadaEm = Date.now(); return s; }
+  if (r.status !== 401 && r.status !== 403) return s;
+  const nova = await renovar(s); // se o refresh também foi revogado, renovar() apaga a sessão
+  if (nova) verificadaEm = Date.now();
+  return nova;
+}
+
 async function entrar() {
   const retorno = chrome.identity.getRedirectURL(); // https://<id>.chromiumapp.org/
   const url = `${API}/auth/v1/authorize?provider=azure&scopes=email%20profile&redirect_to=${encodeURIComponent(retorno)}`;
@@ -83,6 +105,7 @@ async function entrar() {
   const email = String((u && u.email) || '').toLowerCase();
   if (!email.endsWith('@' + CONFIG.dominio)) throw new Error('Use a conta Microsoft da APEPI.');
   await chrome.storage.local.set({ sessao: { access_token, refresh_token, expires_at, email } });
+  verificadaEm = Date.now();
   await gravarEstado({ email, erroSinal: null });
   ciclo();
   return email;
@@ -116,7 +139,7 @@ async function ciclo() {
   if (rodando) return;
   rodando = true;
   try {
-    const s = await sessao();
+    const s = await sessaoValida();
     if (!s) { await gravarEstado({ email: null }); return; }
     const pedido = await rpc('sinal_sincronizador', { p_versao: VERSAO });
     await gravarEstado({ email: s.email, ultimoSinal: Date.now(), erroSinal: null });
@@ -134,13 +157,19 @@ async function atender(id) {
   await gravarEstado({ syncAtual: { id, desde: Date.now() } });
   try {
     const lote = await lerDoctoralia(id);
-    const s = await sessao();
-    if (!s) throw new Error('Extensão sem login no Supabase.');
-    const r = await fetch(`${API}/functions/v1/${CONFIG.funcaoLote}`, {
+    const enviar = (s) => fetch(`${API}/functions/v1/${CONFIG.funcaoLote}`, {
       method: 'POST',
       headers: { apikey: CONFIG.supabaseKey, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' },
       body: JSON.stringify(lote)
     });
+    let s = await sessao();
+    if (!s) throw new Error('Extensão sem login no Supabase.');
+    let r = await enviar(s);
+    if (r.status === 401) { // sessão encerrada em outro lugar: renova e tenta uma vez mais
+      s = await sessaoValida(true);
+      if (!s) throw new Error('A sessão da extensão foi encerrada. Entre de novo pelo ícone da extensão.');
+      r = await enviar(s);
+    }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.erro || `A Edge Function respondeu ${r.status}`);
     await gravarEstado({ syncAtual: null, ultimaSync: { id, ok: true, quando: Date.now(), total: j.total_horarios, medicos: lote.medicos.length } });
