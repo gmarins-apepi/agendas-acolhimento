@@ -146,8 +146,9 @@
     else if (bom) {
       var idade = agora() - Date.parse(bom.concluido_em);
       velho = falhou || idade > par.desatualizado_horas * 3600000;
-      msg = velho ? 'Dados de ' + dataHora(bom.concluido_em) + ' · desatualizados'
-                  : 'Última sincronização: ' + dataHora(bom.concluido_em) + ', pedida por ' + (bom.solicitado_por_nome || 'alguém da equipe');
+      var quem = ', pedida por ' + (bom.solicitado_por_nome || 'alguém da equipe');
+      msg = velho ? 'Dados de ' + dataHora(bom.concluido_em) + quem + ' · desatualizados'
+                  : 'Última sincronização: ' + dataHora(bom.concluido_em) + quem;
     } else if (S.estado) { msg = 'Ainda não há dados sincronizados'; velho = true; }
     txt.textContent = msg;
     txt.classList.toggle('velho', velho || !!S.erroPedido);
