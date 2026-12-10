@@ -447,7 +447,7 @@
     $('login-msg').textContent = msg || '';
   }
   $('login-ms').onclick = function () {
-    sb.auth.signInWithOAuth({ provider: 'azure', options: { scopes: 'email', redirectTo: location.origin + location.pathname } });
+    sb.auth.signInWithOAuth({ provider: 'azure', options: { scopes: 'email profile', redirectTo: location.origin + location.pathname } });
   };
   $('login-link').onclick = function () {
     var e = $('login-email').value.trim();
