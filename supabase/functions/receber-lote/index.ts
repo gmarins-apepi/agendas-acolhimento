@@ -91,7 +91,8 @@ Deno.serve(async (req) => {
   if (eu || !u?.user) return resposta(401, { erro: 'Login inválido ou vencido' });
   const email = (u.user.email || '').toLowerCase();
   if (!email.endsWith('@apepi.org')) return resposta(403, { erro: 'Conta fora da APEPI' });
-  const { data: conta } = await admin.from('contas_sincronizador').select('user_id').eq('user_id', u.user.id).maybeSingle();
+  const { data: conta, error: ec } = await admin.from('contas_sincronizador').select('user_id').eq('user_id', u.user.id).maybeSingle();
+  if (ec) return resposta(500, { erro: 'Erro ao conferir a conta: ' + ec.message });
   if (!conta) return resposta(403, { erro: 'Conta não autorizada a sincronizar' });
 
   // 2) O lote
