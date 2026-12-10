@@ -73,7 +73,7 @@
       assinar: function (cb) {
         sb.channel('agendas-syncs').on('postgres_changes', { event: '*', schema: 'public', table: 'syncs' }, cb).subscribe();
       },
-      sair: function () { return sb.auth.signOut(); }
+      sair: function () { return sb.auth.signOut({ scope: 'local' }); }
     };
   }
 
@@ -462,7 +462,7 @@
       if (!iniciado) { iniciado = true; iniciar(fonteSupabase(sb)); }
       return;
     }
-    if (sessao) { sb.auth.signOut(); mostrarLogin('Esta página é só para e-mails @' + C.dominio + '.'); return; }
+    if (sessao) { sb.auth.signOut({ scope: 'local' }); mostrarLogin('Esta página é só para e-mails @' + C.dominio + '.'); return; }
     mostrarLogin('');
   }
   sb.auth.getSession().then(function (r) { avaliar(r.data && r.data.session); });
