@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Agendas médicas · Acolhimento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="estilo.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+
+<div id="login" hidden>
+  <div class="card">
+    <h1>Agendas médicas · Acolhimento</h1>
+    <p>Acesso para a equipe da APEPI. Entre com o seu e-mail @apepi.org.</p>
+    <button type="button" class="btn" id="login-ms"><i class="ph ph-microsoft-outlook-logo" aria-hidden="true"></i>Entrar com a conta Microsoft da APEPI</button>
+    <p class="ou">ou receba um link por e-mail</p>
+    <input type="email" id="login-email" placeholder="nome@apepi.org" autocomplete="email" aria-label="Seu e-mail @apepi.org">
+    <button type="button" class="btn sec" id="login-link">Enviar link de acesso</button>
+    <div class="msg" id="login-msg" role="status"></div>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header class="topo">
+    <div class="topo-in">
+      <a class="marca" href="#/"><b>Apepi</b><span>Agendas médicas · Acolhimento</span></a>
+      <div class="sync">
+        <span id="sinc-status" class="sinc-status"><span class="bolinha" aria-hidden="true"></span><span id="sinc-status-txt">Verificando sincronizador…</span></span>
+        <span id="sinc-texto" class="sinc-texto" aria-live="polite"></span>
+        <button type="button" class="btn" id="sinc-btn"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i><span>Sincronizar agora</span></button>
+        <button type="button" class="sair" id="sair">Sair</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div id="alerta" class="alerta" role="alert" hidden>
+      <i class="ph ph-warning-circle" aria-hidden="true" style="font-size:24px;flex:none"></i>
+      <p>Não foi possível sincronizar as agendas. Fale com o Gabriel Marins para reativar a sincronização. Enquanto isso, confira a agenda do médico em <a id="alerta-link" href="https://associado.apepi.org/profissional-da-saude-" target="_blank" rel="noopener">https://associado.apepi.org/profissional-da-saude-</a></p>
+    </div>
+    <div id="conteudo" class="pilha"><p class="vazio">Carregando agendas…</p></div>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
