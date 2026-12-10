@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Sincronizador de agendas</title>
+<style>
+  body { margin: 0; width: 320px; font: 14px/20px "Assistant", "Segoe UI", system-ui, sans-serif; color: #020202; background: #F4F8FF; }
+  main { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  h1 { margin: 0; font-size: 16px; line-height: 24px; color: #453068; }
+  .card { background: #fff; border: 1px solid #E8E8E8; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+  .rot { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; color: #5E5E5E; }
+  .ok { color: #0B6B37; } .erro { color: #8C1D18; } .sec { color: #5E5E5E; }
+  button { font: 700 14px/20px "Assistant", "Segoe UI", system-ui, sans-serif; min-height: 40px; border-radius: 32px; border: 0; padding: 8px 16px; cursor: pointer; background: #8F3EF6; color: #fff; }
+  button:hover { background: #7232C5; } button:active { background: #562594; }
+  button.sec { background: #fff; color: #562594; border: 1px solid #D8BCFC; }
+  button:disabled { opacity: .6; cursor: default; }
+  .linha { display: flex; gap: 8px; flex-wrap: wrap; }
+  #msg { min-height: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sincronizador de agendas · APEPI</h1>
+  <div class="card"><span class="rot">Conta</span><span id="conta">…</span></div>
+  <div class="card"><span class="rot">Sinal de vida</span><span id="sinal">…</span></div>
+  <div class="card"><span class="rot">Última sincronização</span><span id="ultima">…</span></div>
+  <div class="linha">
+    <button id="entrar" hidden>Entrar com a conta Microsoft</button>
+    <button id="sincronizar" hidden>Sincronizar agora</button>
+    <button id="sair" class="sec" hidden>Sair</button>
+  </div>
+  <div id="msg" role="status" class="sec"></div>
+  <span class="sec" id="versao"></span>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>

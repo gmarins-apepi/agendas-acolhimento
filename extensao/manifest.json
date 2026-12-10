@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "APEPI · Sincronizador de agendas",
+  "short_name": "Agendas APEPI",
+  "version": "1.0.0",
+  "description": "Lê as agendas da Doctoralia (somente leitura) e envia a ocupação para a plataforma do Acolhimento. Nenhum dado de paciente sai do navegador.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAssukjnnMmza00Te7jaO2/W/b6YvzIre2eG2Lqd0pfnJAbMwyviHPYKyok+LyFeKup73SKcWA0XB7W6lMrrd0TnJS43NsSdOxUJiGPklDbZAuIyJguW5nsdvHUqQ4mrB4MAOck1s+/Qeroue0AzxX7aRH2uiEOp4XlR8ri50TMtcjRcJm2H5c1gQ58F5FGGhWGHeqN7v5Ljc2h/gE7vpBbu0OWygczQ7LnFYV799e6xOAiOz/d7nhHNCDF8A0YvH/Cctq9HFVAn6ISM+xFsQ4UKlkf0oyR5ZMae9sjNOOXMs3LXawgAi3u4ELvDqUUEsg/wmajwgttLASnCcvAZg9VwIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": ["alarms", "storage", "identity", "scripting"],
+  "host_permissions": [
+    "https://docplanner.doctoralia.com.br/*",
+    "https://l.doctoralia.com.br/*",
+    "https://biwjscgpbipbglwxacdk.supabase.co/*"
+  ],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [
+    {
+      "matches": ["https://docplanner.doctoralia.com.br/*"],
+      "js": ["doctoralia-gancho.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+  "action": { "default_popup": "popup.html", "default_title": "Sincronizador de agendas" }
+}
