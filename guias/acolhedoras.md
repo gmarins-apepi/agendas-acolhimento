@@ -8,7 +8,9 @@
 - Escolha o período no topo: **Hoje**, **Próximos 7 dias** (padrão) ou **Próximos 30 dias**.
 - Escolha o jeito de ver: **Cards** ou **Lista**. A página lembra a sua escolha.
 - **Ocupação** é a parte dos horários que já tem consulta. Horários bloqueados não entram na conta.
-- **Próximo horário livre** é o primeiro horário livre a partir de agora.
+- **Antecedência mínima:** pelo acordo com os médicos, consultas só podem ser marcadas com **48h de antecedência**. O aviso logo abaixo do título mostra o prazo em vigor.
+- **Próximo horário livre** e **Próximos livres** já respeitam esse prazo: mostram só horários que ainda podem ser marcados.
+- **Horários livres** conta todos os livres do período. Embaixo do número aparece quantos deles podem ser marcados.
 - Cada médico tem uma cor fixa, que aparece sempre junto do nome.
 
 ## Ver a agenda de um médico
@@ -17,6 +19,7 @@
 3. No Mês, clique num dia para ver os horários dele.
 4. Como ler os horários:
    - **Livre**: fundo claro na cor do médico.
+   - **< 48h**: livre, mas antes do prazo mínimo. Fundo branco com borda na cor do médico. Não dá para marcar.
    - **Ocupado**: fundo cinza listrado. Não mostramos dados do paciente.
    - **Bloqueado**: fundo branco com borda tracejada.
 

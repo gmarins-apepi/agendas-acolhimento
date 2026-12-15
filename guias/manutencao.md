@@ -31,6 +31,12 @@ A leitura depende de uma consulta interna do painel da Doctoralia (não é uma A
 | Sessão da extensão encerrada (ex.: "Sair em todos os lugares" na conta Microsoft/Supabase) | Login inválido ou vencido, ou "A sessão da extensão foi encerrada" | Entrar de novo pelo ícone da extensão. A extensão confere a sessão a cada 10 min e para de aparecer online quando ela cai. |
 | Edge Function não publicada ou com erro | A Edge Function respondeu 404/500 | Publicar `receber-lote` de novo (README, passo 1.4) |
 
+## Antecedência mínima para marcar
+
+O prazo combinado com os médicos fica em `config.js`, no campo `antecedenciaHoras` (hoje `48`). Para mudar para 24h: no GitHub, abrir `config.js`, clicar no lápis (Edit), trocar `48` por `24` e clicar em **Commit changes**. O site se atualiza em poucos minutos (às vezes até 10, pelo cache do GitHub Pages); quem estiver com a página aberta precisa recarregá-la. Com `0`, a regra é desligada.
+
+O prazo muda só o que a página mostra: "próximo horário livre", "próximos livres" e a marcação "< 48h" na agenda. A % de ocupação e o total de livres continuam contando todos os horários.
+
 ## Horário de verão
 
 Hoje o Brasil não tem horário de verão e o código trata Brasília como `-03:00` fixo (extensão e página). Se o horário de verão voltar, ajustar `comFuso` em `extensao/background.js`.
