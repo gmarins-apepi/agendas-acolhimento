@@ -42,6 +42,11 @@
     hs.forEach(function (h) { if (h.status === 'livre') l++; else if (h.status === 'ocupado') o++; else b++; });
     return { livres: l, ocupados: o, bloqueados: b, total: l + o, pct: (l + o) ? Math.round(o * 100 / (l + o)) : null };
   }
+  // Antecedência mínima para marcar (config.js). Um horário livre antes desse prazo não pode ser oferecido.
+  var ANTEC_H = Math.max(0, Number(C.antecedenciaHoras) || 0);
+  function limiteMarcar() { return agora() + ANTEC_H * 3600000; }
+  function marcavel(h, lim) { return h.status === 'livre' && h.t >= lim; }
+  function noPrazo(h, lim) { return h.status === 'livre' && h.t < lim; } // livre, mas cedo demais (ou já passou)
 
   // ------------------------------------------------------------------ estado da página
   var S = {
@@ -198,17 +203,17 @@
   function telaInicio() {
     var h0 = hoje();
     var fimK = somar(h0, { hoje: 1, '7': 7, '30': 30 }[S.periodo]);
-    var t = agora();
+    var lim = limiteMarcar();
     var hs = S.horarios.filter(function (h) { return h.dia >= h0 && h.dia < fimK; });
     var geral = resumo(hs);
-    var livresFuturos = hs.filter(function (h) { return h.status === 'livre' && h.t >= t; });
+    var livresFuturos = hs.filter(function (h) { return marcavel(h, lim); });
     var prox = livresFuturos[0];
 
     var porMed = S.visiveis.map(function (m) {
       var meus = hs.filter(function (h) { return h.medico_id === m.id; });
       var r = resumo(meus);
       r.m = m;
-      r.proximos = meus.filter(function (h) { return h.status === 'livre' && h.t >= t; }).slice(0, 3);
+      r.proximos = meus.filter(function (h) { return marcavel(h, lim); }).slice(0, 3);
       return r;
     });
     var comLivre = porMed.filter(function (r) { return r.livres > 0; }).length;
@@ -216,13 +221,13 @@
 
     var html = '<div class="titulo-linha"><h1>Ocupação das agendas</h1><div class="controles">' +
       seg('Periodo', [['hoje', 'Hoje'], ['7', 'Próximos 7 dias'], ['30', 'Próximos 30 dias']], S.periodo) +
-      seg('Layout', [['cards', 'Cards'], ['lista', 'Lista']], S.layout) + '</div></div>';
+      seg('Layout', [['cards', 'Cards'], ['lista', 'Lista']], S.layout) + '</div></div>' + notaPrazo();
 
     if (!S.visiveis.length) {
       return html + '<div class="card vazio">Ainda não há agendas sincronizadas. Clique em “Sincronizar agora”.</div>';
     }
     var pctTxt = geral.pct == null ? '—' : geral.pct + '%';
-    var proxTxt = prox ? esc(quando(prox)) : 'Nenhum no período';
+    var proxTxt = prox ? esc(quando(prox)) : (geral.livres && ANTEC_H ? 'Nenhum com ' + ANTEC_H + 'h de antecedência' : 'Nenhum no período');
     var proxMed = prox ? S.porId[prox.medico_id] : null;
 
     if (S.layout === 'lista') {
@@ -260,7 +265,7 @@
             var m = S.porId[h.medico_id];
             return '<a class="item-livre" href="' + linkAgenda(m.id, 'dia', h.dia) + '"><b>' + hhmm(h.inicio) + '</b>' + bolinha(m.cor) + '<span>' + esc(m.nome) + '</span></a>';
           }).join('') + '</div>';
-        }).join('') : '<p class="contagem">Nenhum horário livre no período.</p>') +
+        }).join('') : '<p class="contagem">' + (geral.livres && ANTEC_H ? 'Nenhum horário livre com ' + ANTEC_H + 'h de antecedência no período.' : 'Nenhum horário livre no período.') + '</p>') +
         (livresFuturos.length > LIMITE ? '<button type="button" class="link-btn" data-vertodos="1">' + (S.verTodos ? 'Mostrar menos' : 'Ver todos os horários (' + livresFuturos.length + ')') + '</button>' : '') +
         '</aside></div>';
       return html;
@@ -269,7 +274,9 @@
     // Cards (padrão)
     html += '<div class="kpis">' +
       '<div class="card kpi"><span class="cap">Ocupação geral</span><span class="num">' + pctTxt + '</span><span class="sub">' + geral.ocupados + ' de ' + geral.total + ' horários</span></div>' +
-      '<div class="card kpi"><span class="cap">Horários livres</span><span class="num">' + geral.livres + '</span><span class="sub">em ' + comLivre + (comLivre === 1 ? ' médico' : ' médicos') + '</span></div>' +
+      '<div class="card kpi"><span class="cap">Horários livres</span><span class="num">' + geral.livres + '</span><span class="sub">' +
+        (ANTEC_H ? livresFuturos.length + (livresFuturos.length === 1 ? ' pode ser marcado' : ' podem ser marcados')
+                 : 'em ' + comLivre + (comLivre === 1 ? ' médico' : ' médicos')) + '</span></div>' +
       '<div class="card kpi"><span class="cap">Horários ocupados</span><span class="num">' + geral.ocupados + '</span><span class="sub">consultas agendadas</span></div>' +
       '<div class="card kpi lilas"><span class="cap">Próximo horário livre</span><span class="num">' + proxTxt + '</span><span class="sub">' +
         (proxMed ? bolinha(proxMed.cor) + esc(proxMed.nome) : '&nbsp;') + '</span></div></div>';
@@ -285,7 +292,7 @@
           '<span class="cap">Próximos livres</span><div class="chips">' +
           (r.proximos.length ? r.proximos.map(function (h) {
             return '<a class="chip" href="' + linkAgenda(r.m.id, 'dia', h.dia) + '" style="color:' + c + ';border-color:' + c + ';background:' + c + '14;text-decoration:none">' + esc(rotuloDia(h.dia) + ' ' + hhmm(h.inicio)) + '</a>';
-          }).join('') : '<span class="contagem">Nenhum no período</span>') +
+          }).join('') : '<span class="contagem">' + (r.livres && ANTEC_H ? 'Nenhum com ' + ANTEC_H + 'h de antecedência' : 'Nenhum no período') + '</span>') +
           '</div></div>';
       }).join('') + '</div>';
     return html;
@@ -308,11 +315,20 @@
     if (ini.slice(0, 7) === ultimo.slice(0, 7)) return diaNum(ini) + ' a ' + diaNum(ultimo) + ' de ' + mesNome(ultimo);
     return diaNum(ini) + ' de ' + mesNome(ini) + ' a ' + diaNum(ultimo) + ' de ' + mesNome(ultimo);
   }
-  function slot(h, c, extra) {
-    var txt = { livre: 'Livre', ocupado: 'Ocupado', bloqueado: 'Bloqueado' }[h.status];
-    var estilo = h.status === 'livre' ? ' style="border:1px solid ' + c + ';background:' + c + '1F;color:' + c + '"' : '';
+  function slot(h, c, extra, lim) {
+    var cedo = noPrazo(h, lim);
+    var txt = cedo ? (extra ? 'Livre, menos de ' + ANTEC_H + 'h' : '&lt; ' + ANTEC_H + 'h')
+                   : { livre: 'Livre', ocupado: 'Ocupado', bloqueado: 'Bloqueado' }[h.status];
+    var estilo = cedo ? ' style="border:1px solid ' + c + ';background:#fff;color:#5E5E5E"'
+               : h.status === 'livre' ? ' style="border:1px solid ' + c + ';background:' + c + '1F;color:' + c + '"' : '';
+    var dica = cedo ? ' title="Livre, mas com menos de ' + ANTEC_H + 'h de antecedência: não dá para marcar"' : '';
     var hora = extra ? hhmm(h.inicio) + ' – ' + hhmm(h.fim) : hhmm(h.inicio);
-    return '<div class="slot ' + h.status + (extra ? ' slot-dia' : '') + '"' + estilo + '><b>' + hora + '</b><span>' + txt + '</span></div>';
+    return '<div class="slot ' + h.status + (extra ? ' slot-dia' : '') + '"' + estilo + dica + '><b>' + hora + '</b><span>' + txt + '</span></div>';
+  }
+  function notaPrazo() {
+    if (!ANTEC_H) return '';
+    return '<p class="nota-prazo"><i class="ph ph-clock" aria-hidden="true"></i>Consultas só podem ser marcadas com ' + ANTEC_H +
+      'h de antecedência. Os próximos livres mostrados aqui já respeitam esse prazo.</p>';
   }
 
   function telaAgenda(r) {
@@ -328,8 +344,8 @@
     var iv = intervalo(vista, data);
     var hs = meus.filter(function (h) { return h.dia >= iv.ini && h.dia < iv.fim; });
     var rs = resumo(hs);
-    var t = agora();
-    var prox = meus.filter(function (h) { return h.status === 'livre' && h.t >= t; })[0];
+    var lim = limiteMarcar();
+    var prox = meus.filter(function (h) { return marcavel(h, lim); })[0];
 
     var antes = vista === 'dia' ? somar(data, -1) : vista === 'semana' ? somar(data, -7) : intervalo('mes', somar(iv.ini, -1)).ini;
     var depois = vista === 'dia' ? somar(data, 1) : vista === 'semana' ? somar(data, 7) : iv.fim;
@@ -339,7 +355,7 @@
 
     var corpo = '';
     if (vista === 'dia') {
-      corpo = hs.length ? '<div class="pilha" style="gap:8px">' + hs.map(function (h) { return slot(h, c, true); }).join('') + '</div>'
+      corpo = hs.length ? '<div class="pilha" style="gap:8px">' + hs.map(function (h) { return slot(h, c, true, lim); }).join('') + '</div>'
                         : '<p class="vazio">Sem horários neste dia.</p>';
     } else if (vista === 'semana') {
       var dias = [];
@@ -352,7 +368,7 @@
       var ultimoCol = dias[dias.length - 1].k;
       corpo = '<div class="rolagem"><div class="semana" style="grid-template-columns:repeat(' + dias.length + ',minmax(0,1fr))">' + dias.map(function (d) {
         return '<div class="dia-col"><div class="dia-cab' + (d.k === h0 ? ' hoje' : '') + '"><b>' + SEM[dow(d.k)] + '</b><span>' + ddmm(d.k) + (d.k === h0 ? ' · hoje' : '') + '</span></div>' +
-          (d.hs.length ? d.hs.map(function (h) { return slot(h, c); }).join('') : '<span class="sem-horario">' + (d.k < h0 ? 'Dia já passou' : 'Sem horários') + '</span>') + '</div>';
+          (d.hs.length ? d.hs.map(function (h) { return slot(h, c, false, lim); }).join('') : '<span class="sem-horario">' + (d.k < h0 ? 'Dia já passou' : 'Sem horários') + '</span>') + '</div>';
       }).join('') + '</div></div>';
       iv.ultimoCol = ultimoCol;
     } else {
@@ -360,13 +376,19 @@
       var celulas = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map(function (s) { return '<div class="sem">' + s + '</div>'; }).join('');
       for (var k2 = primeiro; k2 < iv.fim || (dow(k2) !== 1); k2 = somar(k2, 1)) {
         if (k2 < iv.ini || k2 >= iv.fim) { celulas += '<div aria-hidden="true"></div>'; continue; }
-        var dd = resumo(hs.filter(function (h) { return h.dia === k2; }));
+        var doDia2 = hs.filter(function (h) { return h.dia === k2; });
+        var dd = resumo(doDia2);
+        var cedoN = doDia2.filter(function (h) { return noPrazo(h, lim); }).length;
+        var marcN = doDia2.filter(function (h) { return marcavel(h, lim); }).length;
         var semDado = k2 < h0 || k2 > ultimoDado;
         celulas += '<button type="button" class="mes-dia' + (k2 === h0 ? ' hoje' : '') + '" data-dia="' + k2 + '"' + (semDado ? ' disabled' : '') +
           ' aria-label="' + diaNum(k2) + ' de ' + mesNome(k2) + ': ' + dd.livres + ' livres, ' + dd.ocupados + ' ocupados">' +
           '<span class="n">' + diaNum(k2) + '</span>' +
           (semDado ? '' : (dd.livres + dd.ocupados + dd.bloqueados
-            ? '<span class="c" style="color:' + c + ';font-weight:700">' + dd.livres + (dd.livres === 1 ? ' livre' : ' livres') + '</span><span class="c">' + dd.ocupados + (dd.ocupados === 1 ? ' ocupado' : ' ocupados') + '</span>'
+            ? (cedoN && !marcN
+                ? '<span class="c" style="color:#5E5E5E;font-weight:700">' + cedoN + (cedoN === 1 ? ' livre' : ' livres') + ' &lt; ' + ANTEC_H + 'h</span>'
+                : '<span class="c" style="color:' + c + ';font-weight:700">' + marcN + (marcN === 1 ? ' livre' : ' livres') + '</span>') +
+              '<span class="c">' + dd.ocupados + (dd.ocupados === 1 ? ' ocupado' : ' ocupados') + '</span>'
             : '<span class="c" style="color:#5E5E5E">Sem horários</span>')) + '</button>';
       }
       corpo = '<div class="rolagem"><div class="mes">' + celulas + '</div></div>';
@@ -388,9 +410,11 @@
         '<div class="card"><span class="cap">' + oc + '</span><span style="font-size:40px;line-height:48px;font-weight:600">' + (rs.pct == null ? '—' : rs.pct + '%') + '</span>' + barra(rs.pct, c) +
           '<span class="contagem">' + rs.livres + (rs.livres === 1 ? ' livre' : ' livres') + ' · ' + rs.ocupados + (rs.ocupados === 1 ? ' ocupado' : ' ocupados') + ' · ' + rs.bloqueados + (rs.bloqueados === 1 ? ' bloqueado' : ' bloqueados') + '</span></div>' +
         '<div class="card" style="background:#F4EBFF;border-color:#D8BCFC"><span class="cap" style="color:#562594">Próximo horário livre</span><span style="font-size:24px;line-height:32px;font-weight:600">' +
-          (prox ? '<a href="' + linkAgenda(m.id, 'dia', prox.dia) + '" style="color:inherit;text-decoration:none">' + esc(quando(prox)) + '</a>' : 'Nenhum nos próximos 30 dias') + '</span></div>' +
+          (prox ? '<a href="' + linkAgenda(m.id, 'dia', prox.dia) + '" style="color:inherit;text-decoration:none">' + esc(quando(prox)) + '</a>' : 'Nenhum nos próximos 30 dias') + '</span>' +
+          (ANTEC_H ? '<span class="contagem">Já com ' + ANTEC_H + 'h de antecedência</span>' : '') + '</div>' +
         '<div class="card legenda"><span class="cap">Legenda</span>' +
           '<span><span class="amostra" style="border:1px solid ' + c + ';background:' + c + '1F"></span>Livre</span>' +
+          (ANTEC_H ? '<span><span class="amostra" style="border:1px solid ' + c + ';background:#fff"></span>Livre com menos de ' + ANTEC_H + 'h (não dá para marcar)</span>' : '') +
           '<span><span class="amostra slot ocupado" style="min-height:0;padding:0"></span>Ocupado (sem dados do paciente)</span>' +
           '<span><span class="amostra" style="border:1px dashed #8C8C8C;background:#fff"></span>Bloqueado (não entra na %)</span></div>' +
       '</aside></div>';

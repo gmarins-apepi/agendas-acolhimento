@@ -7,5 +7,8 @@ window.AGENDAS = {
   dominio: 'apepi.org',
   microsoft: true, // mesmo app "Painel Cuidado Continuado" do Azure
   linkAgendas: 'https://associado.apepi.org/profissional-da-saude-',
-  atualizarCadaSeg: 15
+  atualizarCadaSeg: 15,
+  // Antecedência mínima para marcar consulta, em horas (acordo com os médicos).
+  // Horários livres antes desse prazo não aparecem como "próximo livre". Para mudar, troque só o número (ex.: 24).
+  antecedenciaHoras: 48
 };
